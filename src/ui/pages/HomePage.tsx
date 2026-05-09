@@ -30,7 +30,7 @@ export function HomePage() {
             Empieza creando una evaluación y subiendo tus archivos.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div className="landingActions">
           {isLoading ? (
             <span className="hint">Cargando sesión…</span>
           ) : user ? (
