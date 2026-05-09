@@ -1,11 +1,14 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
   Activity,
   FileText,
   FlaskConical,
   LayoutDashboard,
   LogIn,
+  Menu,
   Sparkles,
+  X,
 } from 'lucide-react'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -23,21 +26,40 @@ const nav = [
 
 export function App() {
   const { user, isLoading } = useAuth()
+  const location = useLocation()
+  const [isNavOpen, setIsNavOpen] = useState(false)
+
+  useEffect(() => {
+    setIsNavOpen(false)
+  }, [location.pathname])
 
   return (
     <div className="appShell">
-      <aside className="nav">
-        <div className="brand">
-          <div className="brandMark" aria-hidden="true">
-            <FileText size={18} />
+      <aside className="nav" data-open={isNavOpen}>
+        <div className="navHeader">
+          <div className="brand">
+            <div className="brandMark" aria-hidden="true">
+              <FileText size={18} />
+            </div>
+            <div className="brandTitle">
+              <strong>Preseed Lab</strong>
+              <span>Evaluación visual · local · pre-seed</span>
+            </div>
           </div>
-          <div className="brandTitle">
-            <strong>Preseed Lab</strong>
-            <span>Evaluación visual · local · pre-seed</span>
-          </div>
+
+          <button
+            className="navToggle"
+            type="button"
+            aria-controls="primary-navigation"
+            aria-expanded={isNavOpen}
+            onClick={() => setIsNavOpen((open) => !open)}
+          >
+            {isNavOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            <span className="sr-only">{isNavOpen ? 'Cerrar menú' : 'Abrir menú'}</span>
+          </button>
         </div>
 
-        <ul className="navList">
+        <ul className="navList" id="primary-navigation">
           {nav.map((item) => (
             <li key={item.to} className="navItem">
               <NavLink to={item.to} end={item.to === '/'}>
@@ -46,7 +68,7 @@ export function App() {
               </NavLink>
             </li>
           ))}
-          <li className="navItem" style={{ marginTop: 10 }}>
+          <li className="navItem navAccount">
             {isLoading ? (
               <div className="hint" style={{ padding: '8px 12px' }}>
                 Cargando sesión…
