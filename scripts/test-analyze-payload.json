@@ -1,0 +1,11 @@
+{
+  "nombre": "Prueba billing",
+  "profile": "friendly",
+  "analysisId": "quick",
+  "docs": {
+    "pitch_deck": "# Acme\nSaaS B2B para PYMEs.",
+    "financials": "MRR 10k",
+    "memo": "",
+    "team": "2 founders"
+  }
+}
