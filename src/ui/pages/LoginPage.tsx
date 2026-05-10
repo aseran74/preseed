@@ -2,6 +2,23 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 
+const LOGIN_LOGO_SRC = '/images.png'
+
+function LoginBrandLogo({ compact }: { compact?: boolean }) {
+  return (
+    <div className={`authLogoWrap${compact ? ' authCardCompactLogo' : ''}`}>
+      <img
+        className="authLogo"
+        src={LOGIN_LOGO_SRC}
+        alt="SeedVal"
+        width={280}
+        height={280}
+        decoding="async"
+      />
+    </div>
+  )
+}
+
 export function LoginPage() {
   const nav = useNavigate()
   const { user, isLoading, signInWithPassword, signUp, signInWithOAuth } = useAuth()
@@ -49,6 +66,8 @@ export function LoginPage() {
     return (
       <div className="authPage">
         <div className="authCard">
+          <span className="seedVal seedVal--compact">SeedVal</span>
+          <LoginBrandLogo compact />
           <strong>Cargando sesión…</strong>
           <div className="hint">Conectando con InsForge.</div>
         </div>
@@ -60,6 +79,8 @@ export function LoginPage() {
     return (
       <div className="authPage">
         <div className="authCard">
+          <span className="seedVal seedVal--compact">SeedVal</span>
+          <LoginBrandLogo compact />
           <strong>Ya has iniciado sesión</strong>
           <div className="hint">{user.email ?? ''}</div>
           <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
@@ -75,6 +96,10 @@ export function LoginPage() {
   return (
     <div className="authPage">
       <div className="authCard" role="region" aria-label={title}>
+        <p className="seedValHeroWrap">
+          <span className="seedVal seedVal--hero">SeedVal</span>
+        </p>
+        <LoginBrandLogo />
         <div className="authHeader">
           <strong>{title}</strong>
           <span className="hint">InsForge Auth</span>
@@ -142,9 +167,6 @@ export function LoginPage() {
           <div className="dialogActions">
             <button className="btn btnPrimary" type="submit" disabled={busy}>
               {busy ? 'Procesando…' : mode === 'login' ? 'Entrar' : 'Crear cuenta'}
-            </button>
-            <button className="btn btnGhost" type="button" onClick={() => nav('/')} disabled={busy}>
-              Volver
             </button>
           </div>
 

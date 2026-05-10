@@ -1,12 +1,5 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
-import {
-  Activity,
-  FileText,
-  FlaskConical,
-  LayoutDashboard,
-  LogIn,
-  Sparkles,
-} from 'lucide-react'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { Activity, FlaskConical, LayoutDashboard, Sparkles } from 'lucide-react'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NewEvaluationPage } from './pages/NewEvaluationPage'
@@ -24,15 +17,46 @@ const nav = [
 export function App() {
   const { user, isLoading } = useAuth()
 
+  if (isLoading) {
+    return (
+      <div className="authPage" role="status" aria-live="polite">
+        <div className="authCard">
+          <span className="seedVal seedVal--compact">SeedVal</span>
+          <div className="authLogoWrap authCardCompactLogo">
+            <img
+              className="authLogo"
+              src="/images.png"
+              alt=""
+              width={200}
+              height={200}
+              decoding="async"
+            />
+          </div>
+          <strong>Cargando sesión…</strong>
+          <div className="hint">Comprobando tu cuenta en InsForge.</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
   return (
     <div className="appShell">
       <aside className="nav">
         <div className="brand">
-          <div className="brandMark" aria-hidden="true">
-            <FileText size={18} />
+          <div className="brandMark brandMarkLogo" aria-hidden="true">
+            <img className="brandLogoImg" src="/images.png" alt="" width={40} height={40} decoding="async" />
           </div>
           <div className="brandTitle">
-            <strong>Preseed Lab</strong>
+            <strong className="seedVal">SeedVal</strong>
             <span>Evaluación visual · local · pre-seed</span>
           </div>
         </div>
@@ -47,46 +71,36 @@ export function App() {
             </li>
           ))}
           <li className="navItem" style={{ marginTop: 10 }}>
-            {isLoading ? (
-              <div className="hint" style={{ padding: '8px 12px' }}>
-                Cargando sesión…
+            <div className="navProfile">
+              <span className="avatar" aria-hidden="true">
+                {user.profile?.avatar_url ? (
+                  <img src={String(user.profile.avatar_url)} alt="" />
+                ) : (
+                  <span className="avatarFallback">
+                    {(user.profile?.name ?? user.email ?? 'U')
+                      .toString()
+                      .slice(0, 1)
+                      .toUpperCase()}
+                  </span>
+                )}
+              </span>
+              <div className="navProfileMeta">
+                <b>{user.profile?.name ?? 'Perfil'}</b>
+                <span>{user.email ?? ''}</span>
               </div>
-            ) : user ? (
-              <div className="navProfile">
-                <span className="avatar" aria-hidden="true">
-                  {user.profile?.avatar_url ? (
-                    <img src={String(user.profile.avatar_url)} alt="" />
-                  ) : (
-                    <span className="avatarFallback">
-                      {(user.profile?.name ?? user.email ?? 'U')
-                        .toString()
-                        .slice(0, 1)
-                        .toUpperCase()}
-                    </span>
-                  )}
-                </span>
-                <div className="navProfileMeta">
-                  <b>{user.profile?.name ?? 'Perfil'}</b>
-                  <span>{user.email ?? ''}</span>
-                </div>
-              </div>
-            ) : (
-              <NavLink to="/login">
-                <LogIn size={18} aria-hidden="true" />
-                <span>Logarse</span>
-              </NavLink>
-            )}
+            </div>
           </li>
         </ul>
       </aside>
 
       <main className="main">
         <Routes>
+          <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
           <Route path="/nueva" element={<NewEvaluationPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/resultados" element={<ResultsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
     </div>
