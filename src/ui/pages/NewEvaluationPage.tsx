@@ -313,7 +313,7 @@ export function NewEvaluationPage() {
             análisis. Los datos se guardan en este navegador o en InsForge si lo tienes activado.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="topbarActions">
           {active ? (
             <button
               type="button"

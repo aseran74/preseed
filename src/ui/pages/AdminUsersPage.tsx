@@ -53,7 +53,7 @@ export function AdminUsersPage() {
             página.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div className="topbarActions">
           <button className="btn btnGhost" type="button" onClick={() => void load()} disabled={loading}>
             Actualizar
           </button>

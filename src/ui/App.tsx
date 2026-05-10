@@ -1,5 +1,15 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { Activity, FlaskConical, LayoutDashboard, LogOut, ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  Activity,
+  FlaskConical,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NewEvaluationPage } from './pages/NewEvaluationPage'
@@ -21,6 +31,35 @@ const adminNavItem = { to: '/admin/usuarios', label: 'Validar usuarios', icon: S
 
 export function App() {
   const { user, isLoading, accessLoading, accessApproved, isAdmin, signOut } = useAuth()
+  const location = useLocation()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 981px)')
+    const onChange = () => {
+      if (mq.matches) setMobileNavOpen(false)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [mobileNavOpen])
 
   if (isLoading) {
     return (
@@ -78,8 +117,33 @@ export function App() {
   const nav = isAdmin ? [...baseNav, adminNavItem] : [...baseNav]
 
   return (
-    <div className="appShell">
-      <aside className="nav">
+    <div className={`appShell${mobileNavOpen ? ' appShell--navOpen' : ''}`}>
+      <header className="appMobileHeader">
+        <button
+          type="button"
+          className="appMobileMenuBtn"
+          aria-expanded={mobileNavOpen}
+          aria-controls="app-nav"
+          onClick={() => setMobileNavOpen((o) => !o)}
+        >
+          {mobileNavOpen ? <X size={22} strokeWidth={2.25} aria-hidden="true" /> : <Menu size={22} strokeWidth={2.25} aria-hidden="true" />}
+          <span className="sr-only">{mobileNavOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}</span>
+        </button>
+        <div className="appMobileBrand" aria-hidden="true">
+          <img className="appMobileBrandLogo" src="/images.png" alt="" width={32} height={32} decoding="async" />
+          <span className="appMobileBrandName">{BRAND_NAME}</span>
+        </div>
+      </header>
+
+      <button
+        type="button"
+        className={`navBackdrop${mobileNavOpen ? ' navBackdrop--visible' : ''}`}
+        aria-label="Cerrar menú"
+        tabIndex={mobileNavOpen ? 0 : -1}
+        onClick={() => setMobileNavOpen(false)}
+      />
+
+      <aside id="app-nav" className={`nav${mobileNavOpen ? ' nav--open' : ''}`}>
         <div className="brand">
           <div className="brandMark brandMarkLogo" aria-hidden="true">
             <img className="brandLogoImg" src="/images.png" alt="" width={40} height={40} decoding="async" />
@@ -93,7 +157,7 @@ export function App() {
         <ul className="navList">
           {nav.map((item) => (
             <li key={item.to} className="navItem">
-              <NavLink to={item.to} end={item.to === '/'}>
+              <NavLink to={item.to} end={item.to === '/'} onClick={() => setMobileNavOpen(false)}>
                 <item.icon size={18} aria-hidden="true" />
                 <span>{item.label}</span>
               </NavLink>
@@ -132,7 +196,7 @@ export function App() {
         </ul>
       </aside>
 
-      <main className="main">
+      <main id="main-content" className="main" tabIndex={-1}>
         <Routes>
           <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="/" element={<HomePage />} />

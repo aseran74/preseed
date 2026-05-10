@@ -65,8 +65,8 @@ export function WorkflowsPage() {
           </div>
 
           <textarea
-            className="input"
-            style={{ minHeight: 360, resize: 'vertical', fontFamily: 'var(--mono)' }}
+            className="input workflowsEditor"
+            style={{ resize: 'vertical', fontFamily: 'var(--mono)' }}
             readOnly
             value={content}
           />

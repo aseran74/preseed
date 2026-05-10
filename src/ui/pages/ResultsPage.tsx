@@ -165,9 +165,7 @@ export function ResultsPage() {
         <section className="card">
           <h2>Activa</h2>
           <div className="value">
-            <div className="score" style={{ fontSize: 36 }}>
-              {active ? active.nombre : '—'}
-            </div>
+            <div className="score score--cardTitle">{active ? active.nombre : '—'}</div>
           </div>
           <div className="sub">
             {active ? `ID: ${active.id.slice(0, 8)}…` : 'No hay evaluación activa.'}

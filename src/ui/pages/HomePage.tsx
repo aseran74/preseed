@@ -31,7 +31,7 @@ export function HomePage() {
             Empieza creando una evaluación y subiendo tus archivos.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+        <div className="topbarActions">
           {isLoading ? (
             <span className="hint">Cargando sesión…</span>
           ) : user ? (
@@ -94,9 +94,7 @@ export function HomePage() {
         <section className="card">
           <h2>Evaluación activa</h2>
           <div className="value">
-            <div className="score" style={{ fontSize: 36 }}>
-              {active ? active.nombre : '—'}
-            </div>
+            <div className="score score--cardTitle">{active ? active.nombre : '—'}</div>
           </div>
           <div className="sub">
             {active ? new Date(active.createdAt).toLocaleString() : 'Crea una evaluación para comenzar.'}
