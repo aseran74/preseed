@@ -8,11 +8,13 @@ type EvaluationRow = {
   profile: string
   docs: Record<string, unknown>
   outputs: Record<string, unknown>
+  metadata?: Record<string, unknown> | null
   created_at: string
   updated_at: string
 }
 
 function rowToEvaluation(row: EvaluationRow): Evaluation {
+  const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {}
   return {
     id: row.id,
     nombre: row.nombre,
@@ -20,6 +22,9 @@ function rowToEvaluation(row: EvaluationRow): Evaluation {
     profile: (row.profile as any) ?? 'friendly',
     docs: (row.docs as any) ?? {},
     outputs: (row.outputs as any) ?? {},
+    metadata: {
+      docFileNames: (meta as { docFileNames?: Record<string, string> }).docFileNames,
+    },
   }
 }
 
@@ -31,6 +36,7 @@ function evaluationToRow(userId: string, ev: Evaluation): Omit<EvaluationRow, 'c
     profile: ev.profile ?? 'friendly',
     docs: ev.docs as any,
     outputs: ev.outputs as any,
+    metadata: (ev.metadata ?? {}) as any,
     created_at: new Date(ev.createdAt).toISOString(),
   }
 }
@@ -56,6 +62,7 @@ export async function upsertEvaluation(userId: string, ev: Evaluation) {
       profile: ev.profile ?? 'friendly',
       docs: ev.docs as any,
       outputs: ev.outputs as any,
+      metadata: (ev.metadata ?? {}) as any,
     })
     .eq('id', ev.id)
     .eq('user_id', userId)

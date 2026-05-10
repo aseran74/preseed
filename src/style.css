@@ -132,9 +132,14 @@ a { color: inherit; }
   font-size: clamp(1.65rem, 3.6vw, 2.35rem);
   line-height: 1.02;
 }
-.brandTitle span { color: var(--muted); font-size: 12px; }
+.brandTitle span {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+}
 
-/* Marca SeedVal (Outfit) */
+/* Marca PreSeedIQ (Outfit) */
 .seedVal {
   font-family: var(--brand-word);
   font-weight: 700;
@@ -144,8 +149,11 @@ a { color: inherit; }
 
 .seedValHeroWrap {
   margin: 0;
-  padding: 4px 4px 10px;
+  padding: 4px 4px 14px;
   text-align: center;
+  display: grid;
+  gap: 0.35em;
+  justify-items: center;
 }
 
 .seedVal--hero {
@@ -159,7 +167,31 @@ a { color: inherit; }
   line-height: 1;
   text-align: center;
   display: block;
+  margin: 0;
+}
+
+.brandWordTagline {
+  font-family: var(--sans);
+  font-size: clamp(1.05rem, 3.8vw, 1.35rem);
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  max-width: 22ch;
+  margin: 0;
+}
+
+.brandWordTagline--compact {
+  font-size: clamp(0.9rem, 3.2vw, 1.05rem);
   margin: 0 0 14px;
+  max-width: 24ch;
+}
+
+.authBrandCompact {
+  display: grid;
+  gap: 0.2em;
+  justify-items: center;
+  margin-bottom: 4px;
 }
 
 .navList {
@@ -191,6 +223,34 @@ a { color: inherit; }
 .navItem a[aria-current="page"] {
   border-color: rgba(183, 255, 90, 0.35);
   background: linear-gradient(180deg, rgba(183, 255, 90, 0.16), rgba(19, 21, 42, 0.45));
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.navSignOutItem {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.navSignOutBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 77, 109, 0.22);
+  background: rgba(255, 77, 109, 0.08);
+  color: rgba(255, 255, 255, 0.82);
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 14px;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.navSignOutBtn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 77, 109, 0.38);
+  background: rgba(255, 77, 109, 0.14);
   color: rgba(255, 255, 255, 0.92);
 }
 
@@ -247,6 +307,43 @@ a { color: inherit; }
   align-items: baseline;
   gap: 10px;
 }
+
+.inlineCode {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(7, 7, 10, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  word-break: break-all;
+}
+
+.adminUserTableWrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.adminUserTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.adminUserTable th,
+.adminUserTable td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line2);
+  vertical-align: middle;
+}
+.adminUserTable th {
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.adminUserTable tbody tr:last-child td {
+  border-bottom: none;
+}
 .score {
   font-family: var(--display);
   font-variation-settings: "opsz" 120, "SOFT" 75;
@@ -291,6 +388,118 @@ a { color: inherit; }
   color: rgba(255, 255, 255, 0.68);
 }
 .panelBody { padding: 14px; display: grid; gap: 10px; }
+
+.persistPanel {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(183, 255, 90, 0.18);
+  background: linear-gradient(145deg, rgba(183, 255, 90, 0.06), rgba(7, 7, 10, 0.28));
+}
+.persistPanel--inline {
+  margin-top: 4px;
+}
+.persistPanelTitle {
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 8px;
+}
+.persistPanelText {
+  margin: 0 0 12px;
+  max-width: 72ch;
+  line-height: 1.5;
+}
+.docLoadedName {
+  font-size: 13px;
+  margin: 2px 0 4px;
+}
+.docLoadedName .hint {
+  margin: 0;
+}
+
+.activeEvalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.activeEvalPills {
+  flex: 1;
+  min-width: 0;
+}
+.newEvalInline {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(114, 208, 255, 0.22);
+  background: rgba(7, 7, 10, 0.35);
+  margin-bottom: 4px;
+}
+
+.docHelperPanel {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(114, 208, 255, 0.22);
+  background: linear-gradient(135deg, rgba(114, 208, 255, 0.08), rgba(7, 7, 10, 0.28));
+}
+.docHelperPanelTitle {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 8px;
+}
+.docHelperPanelIntro {
+  margin: 0;
+  line-height: 1.5;
+  max-width: 72ch;
+}
+.docHelperActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.docHelperCopyHint {
+  margin: 10px 0 0;
+  color: var(--ok);
+}
+.docHelperDetails {
+  margin-top: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 12px;
+  background: rgba(7, 7, 10, 0.25);
+}
+.docHelperDetails summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.82);
+}
+.docHelperPre {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow: auto;
+  color: rgba(255, 255, 255, 0.75);
+}
+.docCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 
 .pillRow { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill {
@@ -424,6 +633,108 @@ a { color: inherit; }
   display: grid;
   gap: 28px;
 }
+
+.chartSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .chartSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .chartSummaryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.chartSummaryCard {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(7, 7, 10, 0.45);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.chartSummaryCard--accent {
+  border-color: rgba(183, 255, 90, 0.28);
+  background: linear-gradient(145deg, rgba(183, 255, 90, 0.12), rgba(7, 7, 10, 0.5));
+}
+.chartSummaryLabel {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+.chartSummaryValue {
+  font-family: var(--display);
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.94);
+}
+.chartSummaryCard--accent .chartSummaryValue {
+  color: var(--brand);
+}
+.chartSummaryUnit {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: -2px;
+}
+.chartSummaryMeta {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.25;
+}
+.chartSummaryHint {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.chartDualLayout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.15fr);
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 980px) {
+  .chartDualLayout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chartTooltip {
+  padding: 10px 12px;
+  min-width: 160px;
+}
+.chartTooltipTitle {
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.95);
+}
+.chartTooltipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  margin-top: 4px;
+}
+.chartTooltipRow strong {
+  color: rgba(255, 255, 255, 0.92);
+}
+.chartTooltipRow--warn strong {
+  color: #ff8fa3;
+}
+.chartTooltipMuted {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 6px;
+}
+
 .evaluationChartsBlock {
   padding: 14px 16px;
   border-radius: 14px;
@@ -498,7 +809,8 @@ a { color: inherit; }
   display: none;
 }
 .profileMenu:hover .profileDropdown,
-.profileMenu:focus-within .profileDropdown {
+.profileMenu:focus-within .profileDropdown,
+.profileMenu.profileMenu--open .profileDropdown {
   display: block;
 }
 .dropdownItem {

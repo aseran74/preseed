@@ -1,27 +1,35 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { Activity, FlaskConical, LayoutDashboard, Sparkles } from 'lucide-react'
+import { Activity, FlaskConical, LayoutDashboard, LogOut, ShieldCheck, Sparkles } from 'lucide-react'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { NewEvaluationPage } from './pages/NewEvaluationPage'
 import { WorkflowsPage } from './pages/WorkflowsPage'
 import { ResultsPage } from './pages/ResultsPage'
+import { PendingApprovalPage } from './pages/PendingApprovalPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { useAuth } from '../auth/AuthContext'
+import { BRAND_NAME, BRAND_TAGLINE } from './brand'
 
-const nav = [
+const baseNav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/nueva', label: 'Nueva evaluación', icon: FlaskConical },
   { to: '/workflows', label: 'Workflows (preseed-lab)', icon: Sparkles },
   { to: '/resultados', label: 'Resultados', icon: Activity },
 ] as const
 
+const adminNavItem = { to: '/admin/usuarios', label: 'Validar usuarios', icon: ShieldCheck } as const
+
 export function App() {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, accessLoading, accessApproved, isAdmin, signOut } = useAuth()
 
   if (isLoading) {
     return (
       <div className="authPage" role="status" aria-live="polite">
         <div className="authCard">
-          <span className="seedVal seedVal--compact">SeedVal</span>
+          <div className="authBrandCompact">
+            <span className="seedVal seedVal--compact">{BRAND_NAME}</span>
+            <span className="brandWordTagline brandWordTagline--compact">{BRAND_TAGLINE}</span>
+          </div>
           <div className="authLogoWrap authCardCompactLogo">
             <img
               className="authLogo"
@@ -48,6 +56,27 @@ export function App() {
     )
   }
 
+  if (accessLoading) {
+    return (
+      <div className="authPage" role="status" aria-live="polite">
+        <div className="authCard">
+          <div className="authBrandCompact">
+            <span className="seedVal seedVal--compact">{BRAND_NAME}</span>
+            <span className="brandWordTagline brandWordTagline--compact">{BRAND_TAGLINE}</span>
+          </div>
+          <strong>Comprobando acceso…</strong>
+          <div className="hint">Verificando aprobación de cuenta en el servidor.</div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAdmin && !accessApproved) {
+    return <PendingApprovalPage />
+  }
+
+  const nav = isAdmin ? [...baseNav, adminNavItem] : [...baseNav]
+
   return (
     <div className="appShell">
       <aside className="nav">
@@ -56,8 +85,8 @@ export function App() {
             <img className="brandLogoImg" src="/images.png" alt="" width={40} height={40} decoding="async" />
           </div>
           <div className="brandTitle">
-            <strong className="seedVal">SeedVal</strong>
-            <span>Evaluación visual · local · pre-seed</span>
+            <strong className="seedVal">{BRAND_NAME}</strong>
+            <span>{BRAND_TAGLINE}</span>
           </div>
         </div>
 
@@ -90,6 +119,16 @@ export function App() {
               </div>
             </div>
           </li>
+          <li className="navItem navSignOutItem">
+            <button
+              type="button"
+              className="navSignOutBtn"
+              onClick={() => void signOut()}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              <span>Cerrar sesión</span>
+            </button>
+          </li>
         </ul>
       </aside>
 
@@ -100,6 +139,10 @@ export function App() {
           <Route path="/nueva" element={<NewEvaluationPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
           <Route path="/resultados" element={<ResultsPage />} />
+          <Route
+            path="/admin/usuarios"
+            element={isAdmin ? <AdminUsersPage /> : <Navigate to="/" replace />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

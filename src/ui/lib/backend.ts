@@ -1,5 +1,6 @@
 import { InsForgeError } from '@insforge/sdk'
 import { insforge } from '../../insforge/client'
+import { formatInsforgeError, isInsforgeUnauthorized } from '../../lib/insforgeErrors'
 
 type AnalyzeRequest = {
   nombre: string
@@ -48,22 +49,22 @@ export async function analyzeWithInsforge(req: AnalyzeRequest) {
     error = r.error
   } catch (e) {
     logAnalyzeFailure(req, e)
-    throw e
+    const msg = formatInsforgeError(e)
+    throw new Error(
+      isInsforgeUnauthorized(e)
+        ? `${msg} — Cierra sesión y vuelve a entrar para renovar el token con InsForge.`
+        : msg,
+    )
   }
 
   if (error) {
     logAnalyzeFailure(req, error)
-    const extra =
-      error instanceof InsForgeError
-        ? ` (HTTP ${error.statusCode}${error.error ? ` · ${error.error}` : ''})`
-        : ''
-    const msg =
-      error instanceof Error
-        ? error.message
-        : typeof error === 'object' && error !== null && 'message' in error
-          ? String((error as { message: unknown }).message)
-          : 'Error al invocar la función analyze'
-    throw new Error(msg + extra)
+    const msg = formatInsforgeError(error)
+    throw new Error(
+      isInsforgeUnauthorized(error)
+        ? `${msg} — Cierra sesión y vuelve a entrar para renovar el token con InsForge.`
+        : msg,
+    )
   }
 
   const payload = data as {

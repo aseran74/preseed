@@ -8,6 +8,7 @@ import { AuthDialog } from '../components/AuthDialog'
 export function HomePage() {
   const { user, isLoading, signOut } = useAuth()
   const [authOpen, setAuthOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
 
   const { evals, active } = useMemo(() => {
     const evals = loadEvaluations().sort((a, b) => b.createdAt - a.createdAt)
@@ -34,8 +35,14 @@ export function HomePage() {
           {isLoading ? (
             <span className="hint">Cargando sesión…</span>
           ) : user ? (
-            <div className="profileMenu">
-              <button className="profileBtn" type="button" aria-label="Perfil">
+            <div className={`profileMenu${profileMenuOpen ? ' profileMenu--open' : ''}`}>
+              <button
+                className="profileBtn"
+                type="button"
+                aria-label="Menú de perfil"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((o) => !o)}
+              >
                 <span className="avatar" aria-hidden="true">
                   {user.profile?.avatar_url ? (
                     <img src={String(user.profile.avatar_url)} alt="" />
@@ -53,8 +60,16 @@ export function HomePage() {
                   <span>{user.email ?? ''}</span>
                 </span>
               </button>
-              <div className="profileDropdown">
-                <button className="dropdownItem" type="button" onClick={() => void signOut()}>
+              <div className="profileDropdown" role="menu">
+                <button
+                  className="dropdownItem"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false)
+                    void signOut()
+                  }}
+                >
                   Cerrar sesión
                 </button>
               </div>

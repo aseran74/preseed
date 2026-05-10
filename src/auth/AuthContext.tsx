@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { insforge } from '../insforge/client'
+import { isAdminEmail } from './admin'
+import { ensureUserAccessRecord, fetchUserAccess } from '../lib/userAccessRepo'
 
 type InsforgeUser = {
   id: string
@@ -15,6 +17,13 @@ type InsforgeUser = {
 type AuthState = {
   user: InsforgeUser | null
   isLoading: boolean
+  /** Comprobación de fila user_access tras tener usuario */
+  accessLoading: boolean
+  /** true si admin (emails fijos) o fila approved */
+  accessApproved: boolean
+  accessCheckError: string | null
+  isAdmin: boolean
+  refreshUserAccess: () => Promise<void>
   signInWithPassword: (args: { email: string; password: string }) => Promise<{ ok: true } | { ok: false; message: string }>
   signUp: (args: { email: string; password: string; name?: string }) => Promise<
     | { ok: true; needsEmailVerification: boolean; message?: string }
@@ -29,6 +38,39 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<InsforgeUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [accessLoading, setAccessLoading] = useState(false)
+  const [accessApproved, setAccessApproved] = useState(false)
+  const [accessCheckError, setAccessCheckError] = useState<string | null>(null)
+
+  const refreshUserAccess = useCallback(async () => {
+    const u = user
+    if (!u) {
+      setAccessApproved(false)
+      setAccessLoading(false)
+      setAccessCheckError(null)
+      return
+    }
+    if (isAdminEmail(u.email)) {
+      setAccessApproved(true)
+      setAccessLoading(false)
+      setAccessCheckError(null)
+      return
+    }
+
+    setAccessLoading(true)
+    setAccessCheckError(null)
+    try {
+      await ensureUserAccessRecord(u.id, u.email ?? '')
+      const row = await fetchUserAccess(u.id)
+      setAccessApproved(row?.approved === true)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      setAccessCheckError(msg)
+      setAccessApproved(false)
+    } finally {
+      setAccessLoading(false)
+    }
+  }, [user])
 
   useEffect(() => {
     let alive = true
@@ -48,6 +90,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       alive = false
     }
   }, [])
+
+  useEffect(() => {
+    void refreshUserAccess()
+  }, [refreshUserAccess])
 
   const signInWithPassword = useCallback(async ({ email, password }: { email: string; password: string }) => {
     const { data, error } = await insforge.auth.signInWithPassword({ email, password })
@@ -82,27 +128,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       provider,
       redirectTo: window.location.origin,
     })
-    // Por defecto, el SDK redirige el navegador; si no redirige, caerá aquí.
     if (error) return { ok: false as const, message: error.message ?? 'No se pudo iniciar con OAuth.' }
     if (data?.url) window.location.href = data.url
     return { ok: true as const }
   }, [])
 
   const signOut = useCallback(async () => {
-    await insforge.auth.signOut()
+    try {
+      await insforge.auth.signOut()
+    } catch {
+      /* Token inválido o red: igualmente cerramos sesión en la UI */
+    }
     setUser(null)
+    setAccessApproved(false)
+    setAccessLoading(false)
+    setAccessCheckError(null)
   }, [])
+
+  const isAdmin = isAdminEmail(user?.email)
 
   const value = useMemo<AuthState>(
     () => ({
       user,
       isLoading,
+      accessLoading,
+      accessApproved,
+      accessCheckError,
+      isAdmin,
+      refreshUserAccess,
       signInWithPassword,
       signUp,
       signInWithOAuth,
       signOut,
     }),
-    [isLoading, signInWithOAuth, signInWithPassword, signOut, signUp, user],
+    [
+      accessApproved,
+      accessCheckError,
+      accessLoading,
+      isAdmin,
+      isLoading,
+      refreshUserAccess,
+      signInWithOAuth,
+      signInWithPassword,
+      signOut,
+      signUp,
+      user,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -113,4 +184,3 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider />')
   return ctx
 }
-

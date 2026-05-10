@@ -4,6 +4,13 @@ import type { Evaluation } from '../lib/storage'
 import { useEvaluationsStore } from '../lib/useEvaluationsStore'
 import { analyzeWithInsforge } from '../lib/backend'
 import { ANALYSIS_MODES, DEFAULT_ANALYSIS_ID, findAnalysisMode } from '../lib/analysisModes'
+import {
+  DEMO_MD_BY_KEY,
+  EMPTY_SCAFFOLD_BY_KEY,
+  demoKeysForEvaluation,
+} from '../lib/demoDocs'
+import { CLAUDE_DOC_REDESIGN_GUIDE } from '../lib/claudeDocGuide'
+import { formatInsforgeError } from '../../lib/insforgeErrors'
 
 const PROFILES = [
   { id: 'friendly' as const, title: 'Friendly Mentor', desc: 'Constructivo, claro, sin destruirte.' },
@@ -18,8 +25,55 @@ const DOCS = [
   { key: 'team' as const, label: 'Team (.md)', hint: 'Equipo: roles, credenciales, ejecución.' },
 ] as const
 
+type DocSlot = (typeof DOCS)[number]['key']
+
+function mergeDocFileName(ev: Evaluation, key: DocSlot, fileName: string | null): Evaluation {
+  const docFileNames = { ...(ev.metadata?.docFileNames ?? {}) }
+  if (fileName) docFileNames[key] = fileName
+  else delete docFileNames[key]
+  const has = Object.keys(docFileNames).length > 0
+  return {
+    ...ev,
+    metadata: {
+      ...ev.metadata,
+      docFileNames: has ? docFileNames : undefined,
+    },
+  }
+}
+
 async function readText(file: File) {
   return await file.text()
+}
+
+function downloadTextFile(filename: string, content: string) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+async function copyTextToClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.left = '-9999px'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+      return true
+    } catch {
+      return false
+    }
+  }
 }
 
 export function NewEvaluationPage() {
@@ -35,6 +89,10 @@ export function NewEvaluationPage() {
   const [profileId, setProfileId] = useState<(typeof PROFILES)[number]['id']>('friendly')
   /** Solo errores reales del motor; separado del bloque “Qué incluye este modo” y de hints. */
   const [analyzeError, setAnalyzeError] = useState<string | null>(null)
+  const [guideCopyHint, setGuideCopyHint] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  /** Muestra el formulario para crear otra evaluación sin quitar la activa del histórico. */
+  const [showNewEvalForm, setShowNewEvalForm] = useState(false)
 
   async function onCreate() {
     const trimmed = nombre.trim()
@@ -42,17 +100,30 @@ export function NewEvaluationPage() {
       setStatus('Pon un nombre (ej. “Acme — Mayo 2026”).')
       return
     }
-    const ev = await create(trimmed)
-    setNombre('')
-    setStatus(
-      `Evaluación creada y marcada como activa: “${ev.nombre}”. Ahora sube tus 4 archivos .md. (${
-        usingRemote ? 'Guardando en InsForge' : 'Guardando local'
-      })`,
-    )
+    try {
+      const ev = await create(trimmed)
+      setNombre('')
+      setShowNewEvalForm(false)
+      setStep(1)
+      setAnalyzeError(null)
+      setStatus(
+        `Evaluación creada y marcada como activa: “${ev.nombre}”. Ahora sube tus 4 archivos .md. (${
+          usingRemote ? 'sincronizando con InsForge si la sesión es válida' : 'solo en este navegador'
+        })`,
+      )
+    } catch (e) {
+      setStatus(formatInsforgeError(e))
+    }
   }
 
-  async function patchActive(next: Evaluation) {
-    await patch(next)
+  async function patchActive(next: Evaluation): Promise<boolean> {
+    try {
+      await patch(next)
+      return true
+    } catch (e) {
+      setStatus(formatInsforgeError(e))
+      return false
+    }
   }
 
   function onSelectProfile(id: (typeof PROFILES)[number]['id']) {
@@ -68,15 +139,74 @@ export function NewEvaluationPage() {
       return
     }
     const md = await readText(file)
+    const withMeta = mergeDocFileName(active, docKey, file.name)
     const next: Evaluation = {
-      ...active,
+      ...withMeta,
       docs: {
-        ...active.docs,
+        ...withMeta.docs,
         [docKey]: md,
       },
     }
-    await patchActive(next)
-    setStatus(`Guardado: ${docKey} (${file.name}).`)
+    const ok = await patchActive(next)
+    if (ok) setStatus(`Guardado: ${docKey} · archivo «${file.name}».`)
+  }
+
+  async function setDocMarkdown(docKey: DocSlot, md: string, label: string, sourceFileName: string | null) {
+    if (!active) {
+      setStatus('Primero crea/activa una evaluación.')
+      return
+    }
+    const withMeta = mergeDocFileName(active, docKey, sourceFileName)
+    const next: Evaluation = {
+      ...withMeta,
+      docs: {
+        ...withMeta.docs,
+        [docKey]: md,
+      },
+    }
+    const ok = await patchActive(next)
+    if (ok) setStatus(`Guardado: ${label}.`)
+  }
+
+  async function fillAllDemoDocs() {
+    if (!active) {
+      setStatus('Primero crea/activa una evaluación.')
+      return
+    }
+    let next: Evaluation = { ...active, docs: { ...active.docs }, metadata: { ...active.metadata } }
+    const names: Record<string, string> = { ...(next.metadata?.docFileNames ?? {}) }
+    for (const k of demoKeysForEvaluation()) {
+      next.docs[k] = DEMO_MD_BY_KEY[k]
+      names[k] = `${k}-demo.md`
+    }
+    next = { ...next, metadata: { ...next.metadata, docFileNames: names } }
+    const ok = await patchActive(next)
+    if (ok)
+      setStatus('Listo: los 4 documentos se rellenaron con textos demo (startup ficticia “DemoCo”).')
+  }
+
+  async function syncEvaluationToCloud() {
+    if (!active) {
+      setStatus('No hay evaluación activa.')
+      return
+    }
+    if (!usingRemote) {
+      setStatus('Inicia sesión para guardar la evaluación y los resultados en InsForge (persistente en la nube).')
+      return
+    }
+    setSyncing(true)
+    try {
+      const ok = await patchActive(active)
+      if (ok) setStatus('Evaluación sincronizada con InsForge (documentos, metadatos y resultados).')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  async function copyClaudeGuide() {
+    const ok = await copyTextToClipboard(CLAUDE_DOC_REDESIGN_GUIDE)
+    setGuideCopyHint(ok ? 'Instrucciones copiadas al portapapeles.' : 'No se pudo copiar; selecciona el texto manualmente.')
+    setTimeout(() => setGuideCopyHint(null), 4000)
   }
 
   function canContinue() {
@@ -144,11 +274,18 @@ export function NewEvaluationPage() {
         }
         const next: Evaluation = {
           ...active,
+          metadata: active.metadata ? { ...active.metadata } : {},
           outputs: {
             ...nextOutputs,
           },
         }
-        await patchActive(next)
+        const savedOk = await patchActive(next)
+        if (!savedOk) {
+          setAnalyzeError(
+            'El análisis terminó pero no se pudieron guardar los resultados. Revisa el mensaje de estado o tu sesión.',
+          )
+          return
+        }
       }
       setAnalyzeError(null)
       setStatus(
@@ -172,11 +309,26 @@ export function NewEvaluationPage() {
         <div>
           <h1>Nueva evaluación</h1>
           <p>
-            Sube tus 4 documentos en Markdown y luego elige qué análisis quieres. Esta app guarda todo localmente y te prepara
-            los prompts de <b>preseed-lab</b>.
+            Sube tus 4 documentos en Markdown (o usa las <b>plantillas demo</b> y la <b>guía para Claude</b>) y luego elige el
+            análisis. Los datos se guardan en este navegador o en InsForge si lo tienes activado.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {active ? (
+            <button
+              type="button"
+              className="btn btnPrimary"
+              onClick={() => {
+                setShowNewEvalForm(true)
+                setNombre('')
+                setStep(1)
+                setStatus(null)
+                setAnalyzeError(null)
+              }}
+            >
+              + Nueva evaluación
+            </button>
+          ) : null}
           <Link className="btn btnGhost" to="/resultados">
             Ir a resultados
           </Link>
@@ -213,14 +365,65 @@ export function NewEvaluationPage() {
             </>
           ) : (
             <>
-              <div className="pillRow">
-                <span className="pill">
-                  <b>Activa</b> {active.nombre}
-                </span>
-                <span className="pill">
-                  <b>Creada</b> {new Date(active.createdAt).toLocaleString()}
-                </span>
+              <div className="activeEvalHeader">
+                <div className="pillRow activeEvalPills">
+                  <span className="pill">
+                    <b>Activa</b> {active.nombre}
+                  </span>
+                  <span className="pill">
+                    <b>Creada</b> {new Date(active.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btnPrimary"
+                  onClick={() => {
+                    setShowNewEvalForm((prev) => {
+                      if (!prev) {
+                        setNombre('')
+                        setStatus(null)
+                        setStep(1)
+                      }
+                      return !prev
+                    })
+                    setAnalyzeError(null)
+                  }}
+                >
+                  {showNewEvalForm ? 'Cerrar formulario' : '+ Otra evaluación'}
+                </button>
               </div>
+
+              {showNewEvalForm ? (
+                <div className="newEvalInline">
+                  <p className="hint" style={{ margin: '0 0 10px' }}>
+                    La evaluación actual permanece guardada. Al crear una nueva, pasará a ser la <b>activa</b>.
+                  </p>
+                  <label>
+                    <span className="sr-only">Nombre de la nueva evaluación</span>
+                    <input
+                      className="input"
+                      placeholder="Nombre (ej. “Otra ronda — Junio 2026”)"
+                      value={nombre}
+                      onChange={(e) => setNombre(e.target.value)}
+                    />
+                  </label>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                    <button type="button" className="btn btnPrimary" onClick={() => void onCreate()}>
+                      Crear y activar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btnGhost"
+                      onClick={() => {
+                        setShowNewEvalForm(false)
+                        setNombre('')
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               <div className="divider" />
 
@@ -250,9 +453,62 @@ export function NewEvaluationPage() {
 
               <div className="divider" />
 
+              <div className="persistPanel">
+                <div className="persistPanelTitle">Persistencia</div>
+                <p className="hint persistPanelText">
+                  {usingRemote ? (
+                    <>
+                      Con tu sesión activa, cada guardado envía la evaluación a la tabla{' '}
+                      <code className="inlineCode">evaluations</code> en InsForge (incluye{' '}
+                      <code className="inlineCode">outputs</code> tras analizar y{' '}
+                      <code className="inlineCode">metadata</code> con el nombre de cada .md).
+                    </>
+                  ) : (
+                    <>
+                      Los datos viven solo en este navegador. <b>Inicia sesión</b> para guardarlos de forma persistente en
+                      InsForge.
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  className="btn btnGhost"
+                  disabled={!active || syncing}
+                  onClick={() => void syncEvaluationToCloud()}
+                >
+                  {syncing ? 'Sincronizando…' : 'Guardar ahora en la nube (InsForge)'}
+                </button>
+              </div>
+
+              <div className="divider" />
+
+              <div className="docHelperPanel">
+                <div className="docHelperPanelTitle">Plantillas demo y Claude</div>
+                <p className="hint docHelperPanelIntro">
+                  Puedes <b>rellenar la evaluación con textos de ejemplo</b> para probar el flujo, o <b>abrir Claude</b> (u otra
+                  IA), pegar las instrucciones y tu material en bruto para que te devuelva los cuatro Markdown listos.
+                </p>
+                <div className="docHelperActions">
+                  <button type="button" className="btn btnPrimary" onClick={() => void fillAllDemoDocs()}>
+                    Rellenar los 4 con demo
+                  </button>
+                  <button type="button" className="btn btnGhost" onClick={() => void copyClaudeGuide()}>
+                    Copiar guía para Claude
+                  </button>
+                </div>
+                {guideCopyHint ? <div className="hint docHelperCopyHint">{guideCopyHint}</div> : null}
+                <details className="docHelperDetails">
+                  <summary>Vista previa del texto que se copia (instrucciones para la IA)</summary>
+                  <pre className="docHelperPre">{CLAUDE_DOC_REDESIGN_GUIDE}</pre>
+                </details>
+              </div>
+
               <div style={{ display: 'grid', gap: 12 }}>
                 {DOCS.map((d) => {
                   const present = Boolean(active.docs[d.key]?.trim())
+                  const loadedFile = active.metadata?.docFileNames?.[d.key]
+                  const demo = DEMO_MD_BY_KEY[d.key]
+                  const scaffold = EMPTY_SCAFFOLD_BY_KEY[d.key]
                   return (
                     <div
                       key={d.key}
@@ -281,15 +537,44 @@ export function NewEvaluationPage() {
                         </span>
                       </div>
                       <div className="hint">{d.hint}</div>
-                      <label className="btn btnGhost" style={{ cursor: 'pointer', width: 'fit-content' }}>
-                        Subir archivo .md
-                        <input
-                          type="file"
-                          accept=".md,text/markdown,text/plain"
-                          className="sr-only"
-                          onChange={(e) => onUploadDoc(d.key, e.target.files?.[0] ?? null)}
-                        />
-                      </label>
+                      {present ? (
+                        <div className="docLoadedName">
+                          <span className="hint">Archivo cargado:</span>{' '}
+                          <code className="inlineCode">{loadedFile ?? '— (demo / plantilla / sin nombre)'}</code>
+                        </div>
+                      ) : null}
+                      <div className="docCardActions">
+                        <label className="btn btnGhost" style={{ cursor: 'pointer', width: 'fit-content' }}>
+                          Subir .md
+                          <input
+                            type="file"
+                            accept=".md,text/markdown,text/plain"
+                            className="sr-only"
+                            onChange={(e) => onUploadDoc(d.key, e.target.files?.[0] ?? null)}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="btn btnGhost"
+                          onClick={() => void setDocMarkdown(d.key, demo, `${d.key} (demo)`, `${d.key}-demo.md`)}
+                        >
+                          Usar demo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btnGhost"
+                          onClick={() => downloadTextFile(`${d.key}-demo.md`, demo)}
+                        >
+                          Descargar demo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btnGhost"
+                          onClick={() => downloadTextFile(`${d.key}-plantilla.md`, scaffold)}
+                        >
+                          Descargar plantilla vacía
+                        </button>
+                      </div>
                     </div>
                   )
                 })}
@@ -370,6 +655,22 @@ export function NewEvaluationPage() {
                 Referencia en biblioteca: <code>{findAnalysisMode(analysisId)?.ref ?? '—'}</code>
               </p>
             </div>
+            <div className="persistPanel persistPanel--inline">
+              <div className="persistPanelTitle">Resultados persistentes</div>
+              <p className="hint persistPanelText">
+                Tras generar, los outputs se guardan en la evaluación. Con sesión InsForge, usa el botón para forzar
+                sincronización en la base de datos.
+              </p>
+              <button
+                type="button"
+                className="btn btnGhost"
+                disabled={!active || syncing}
+                onClick={() => void syncEvaluationToCloud()}
+              >
+                {syncing ? 'Sincronizando…' : 'Guardar evaluación + resultados en InsForge'}
+              </button>
+            </div>
+            <div className="divider" />
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
               <button className="btn btnPrimary" onClick={runLocalEngine} disabled={running}>
                 {running ? 'Generando…' : 'Generar (Gemini)'}
@@ -382,7 +683,9 @@ export function NewEvaluationPage() {
               </Link>
             </div>
             <div className="hint" style={{ marginTop: 8 }}>
-              En deploy (Vercel) usa <code style={{ fontFamily: 'var(--mono)' }}>/api/analyze</code>. En local también funcionará si arrancas con Vercel Dev o despliegas.
+              El análisis se ejecuta en la función InsForge <code className="inlineCode">analyze</code> (Gemini). Revisa
+              variables <code className="inlineCode">VITE_INSFORGE_*</code> y el secreto{' '}
+              <code className="inlineCode">GEMINI_API_KEY</code> en el backend.
             </div>
             {analyzeError ? (
               <div className="analyzeErrorBanner" role="alert">
@@ -419,6 +722,8 @@ export function NewEvaluationPage() {
                     setStatus(null)
                     setAnalyzeError(null)
                     setStep(1)
+                    setShowNewEvalForm(false)
+                    setNombre('')
                   }}
                   style={{
                     borderColor: e.id === activeId ? 'rgba(183, 255, 90, 0.35)' : undefined,

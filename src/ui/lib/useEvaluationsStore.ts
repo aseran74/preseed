@@ -9,6 +9,7 @@ import {
   setActiveEvaluationId,
   type Evaluation,
 } from './storage'
+import { isInsforgeUnauthorized } from '../../lib/insforgeErrors'
 import { listEvaluations, upsertEvaluation } from './evaluationsRepo'
 
 export function useEvaluationsStore() {
@@ -41,11 +42,14 @@ export function useEvaluationsStore() {
         const nextActive = exists ? current : remote[0]?.id ?? null
         setActiveId(nextActive)
         if (nextActive) setActiveEvaluationId(nextActive)
-      } catch {
-        // fallback silencioso a local si algo falla
+      } catch (e) {
+        if (isInsforgeUnauthorized(e)) {
+          console.warn('[preseed] Sesión InsForge inválida al listar evaluaciones; usando datos locales.')
+        }
         const local = loadEvaluations().sort((a, b) => b.createdAt - a.createdAt)
         if (!alive) return
         setEvals(local)
+        setActiveId(getActiveEvaluationId())
       }
     })()
     return () => {
@@ -69,11 +73,23 @@ export function useEvaluationsStore() {
         return ev
       }
 
-      const saved = await upsertEvaluation(userId, ev)
-      const next = [saved, ...evals.filter((e) => e.id !== saved.id)]
-      setEvals(next.sort((a, b) => b.createdAt - a.createdAt))
-      setActive(saved.id)
-      return saved
+      try {
+        const saved = await upsertEvaluation(userId, ev)
+        const next = [saved, ...evals.filter((e) => e.id !== saved.id)]
+        setEvals(next.sort((a, b) => b.createdAt - a.createdAt))
+        setActive(saved.id)
+        return saved
+      } catch (e) {
+        if (isInsforgeUnauthorized(e)) {
+          console.warn('[preseed] Token inválido; evaluación guardada solo en este navegador.')
+          const next = [ev, ...loadEvaluations().filter((x) => x.id !== ev.id)]
+          saveEvaluations(next)
+          setEvals(next.sort((a, b) => b.createdAt - a.createdAt))
+          setActive(ev.id)
+          return ev
+        }
+        throw e
+      }
     },
     [evals, setActive, userId],
   )
@@ -88,10 +104,22 @@ export function useEvaluationsStore() {
         return next
       }
 
-      const saved = await upsertEvaluation(userId, next)
-      const nextEvals = evals.map((e) => (e.id === saved.id ? saved : e))
-      setEvals(nextEvals.sort((a, b) => b.createdAt - a.createdAt))
-      return saved
+      try {
+        const saved = await upsertEvaluation(userId, next)
+        const nextEvals = evals.map((e) => (e.id === saved.id ? saved : e))
+        setEvals(nextEvals.sort((a, b) => b.createdAt - a.createdAt))
+        return saved
+      } catch (e) {
+        if (isInsforgeUnauthorized(e)) {
+          console.warn('[preseed] Token inválido; cambios guardados solo en este navegador.')
+          const local = loadEvaluations()
+          const nextEvals = local.map((e) => (e.id === next.id ? next : e))
+          saveEvaluations(nextEvals)
+          setEvals(nextEvals.sort((a, b) => b.createdAt - a.createdAt))
+          return next
+        }
+        throw e
+      }
     },
     [evals, userId],
   )

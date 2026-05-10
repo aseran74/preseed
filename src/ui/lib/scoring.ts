@@ -42,6 +42,35 @@ export type ScoreChartRow = {
   blockers: number
 }
 
+export type ScoreChartStats = {
+  count: number
+  avg: number
+  totalBlockers: number
+  best: ScoreChartRow
+  worst: ScoreChartRow
+}
+
+export function chartStatsFromRows(rows: ScoreChartRow[]): ScoreChartStats | null {
+  if (!rows.length) return null
+  let best = rows[0]!
+  let worst = rows[0]!
+  let sum = 0
+  let totalBlockers = 0
+  for (const r of rows) {
+    sum += r.score
+    totalBlockers += r.blockers
+    if (r.score > best.score) best = r
+    if (r.score < worst.score) worst = r
+  }
+  return {
+    count: rows.length,
+    avg: sum / rows.length,
+    totalBlockers,
+    best,
+    worst,
+  }
+}
+
 /** Una fila por cada output con markdown y score detectable (p. ej. `Score: 7.5 /10`). */
 export function scoresFromEvaluation(ev: Evaluation | null | undefined): ScoreChartRow[] {
   if (!ev?.outputs) return []

@@ -39,6 +39,14 @@ export type OutputKey = z.infer<typeof OutputKeySchema>
 const ProfileSchema = z.enum(['friendly', 'brutal', 'operator'])
 export type Profile = z.infer<typeof ProfileSchema>
 
+/** Nombres de archivo origen por clave de documento; sincronizable con InsForge (columna metadata). */
+const EvaluationMetadataSchema = z
+  .object({
+    docFileNames: z.record(z.string(), z.string()).optional(),
+  })
+  .partial()
+  .default({})
+
 const OutputsSchema = z
   .object({
     checklist: z.string().optional(),
@@ -62,6 +70,7 @@ export const EvaluationSchema = z.object({
   profile: ProfileSchema.catch('friendly'),
   docs: DocsSchema,
   outputs: OutputsSchema,
+  metadata: EvaluationMetadataSchema,
 })
 
 export type Evaluation = z.infer<typeof EvaluationSchema>
@@ -99,6 +108,7 @@ export function createEvaluation(nombre: string): Evaluation {
     profile: 'friendly',
     docs: {},
     outputs: {},
+    metadata: {},
   }
 }
 

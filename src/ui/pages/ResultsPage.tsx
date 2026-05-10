@@ -6,6 +6,7 @@ import type { Evaluation } from '../lib/storage'
 import { parseSignalsFromMarkdown } from '../lib/scoring'
 import { useEvaluationsStore } from '../lib/useEvaluationsStore'
 import { EvaluationCharts } from '../components/EvaluationCharts'
+import { formatInsforgeError } from '../../lib/insforgeErrors'
 
 const OUTPUTS: { key: OutputKey; label: string; hint: string }[] = [
   { key: 'global_score', label: 'Global Scorer', hint: 'Recomendado para señal final (score + deal-breakers).' },
@@ -88,8 +89,12 @@ export function ResultsPage() {
         [selectedKey]: md,
       },
     }
-    await patch(next)
-    setStatus(`Guardado en “${active.nombre}” → ${selectedKey}. (${usingRemote ? 'InsForge' : 'local'})`)
+    try {
+      await patch(next)
+      setStatus(`Guardado en “${active.nombre}” → ${selectedKey}. (${usingRemote ? 'InsForge' : 'local'})`)
+    } catch (e) {
+      setStatus(formatInsforgeError(e))
+    }
   }
 
   async function onImportFile(file: File | null) {
@@ -126,7 +131,12 @@ export function ResultsPage() {
       next.outputs[key] = await readTextFile(f)
     }
 
-    await patch(next)
+    try {
+      await patch(next)
+    } catch (e) {
+      setStatus(formatInsforgeError(e))
+      return
+    }
 
     if (unmapped.length) {
       setStatus(

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import { BRAND_NAME, BRAND_TAGLINE } from '../brand'
 
 const LOGIN_LOGO_SRC = '/images.png'
 
@@ -10,7 +11,7 @@ function LoginBrandLogo({ compact }: { compact?: boolean }) {
       <img
         className="authLogo"
         src={LOGIN_LOGO_SRC}
-        alt="SeedVal"
+        alt={BRAND_NAME}
         width={280}
         height={280}
         decoding="async"
@@ -66,7 +67,10 @@ export function LoginPage() {
     return (
       <div className="authPage">
         <div className="authCard">
-          <span className="seedVal seedVal--compact">SeedVal</span>
+          <div className="authBrandCompact">
+            <span className="seedVal seedVal--compact">{BRAND_NAME}</span>
+            <span className="brandWordTagline brandWordTagline--compact">{BRAND_TAGLINE}</span>
+          </div>
           <LoginBrandLogo compact />
           <strong>Cargando sesión…</strong>
           <div className="hint">Conectando con InsForge.</div>
@@ -97,7 +101,8 @@ export function LoginPage() {
     <div className="authPage">
       <div className="authCard" role="region" aria-label={title}>
         <p className="seedValHeroWrap">
-          <span className="seedVal seedVal--hero">SeedVal</span>
+          <span className="seedVal seedVal--hero">{BRAND_NAME}</span>
+          <span className="brandWordTagline">{BRAND_TAGLINE}</span>
         </p>
         <LoginBrandLogo />
         <div className="authHeader">
